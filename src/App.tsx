@@ -81,6 +81,16 @@ export default function App() {
 
   const handleLogOut = async () => {
     if (confirm("Sign out of current hardwares management terminal?")) {
+      try {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${authToken}`
+          }
+        });
+      } catch (err) {
+        console.error("Failed to post logout activity log:", err);
+      }
       await signOut(auth);
       setEditingDocId(null);
       setActiveTab('DASHBOARD');
@@ -354,6 +364,7 @@ export default function App() {
         {activeTab === 'PRODUCTS' && (
           <ProductsList 
             authToken={authToken} 
+            userEmail={currentUser?.email || ''}
           />
         )}
 

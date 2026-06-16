@@ -5,17 +5,16 @@ import { eq, sql } from 'drizzle-orm';
 // Procedurally generate 520 realistic hardware and sanitary products for testing 500+ performance and autocomplete
 export async function seedSampleProductsForUser(userId: string) {
   try {
-    // Check if the user already has products
+    // Check if the database already has products globally
     const existingCount = await db.select({ count: sql<number>`count(*)` })
-      .from(products)
-      .where(eq(products.userId, userId));
+      .from(products);
     
     if (existingCount[0] && Number(existingCount[0].count) > 0) {
-      console.log(`User ${userId} already has ${existingCount[0].count} products. Skipping automatic seed.`);
+      console.log(`Database already has ${existingCount[0].count} products in shared catalog. Skipping automatic seed.`);
       return;
     }
 
-    console.log(`Starting sample product seed of 520 items for user: ${userId}`);
+    console.log(`Starting sample product seed of 520 items for shared business storage: initiated by ${userId}`);
 
     const categories = [
       { name: "PVC & CPVC Pipes", prefixes: ["Astral", "Supreme", "Finolex", "Ashirvad"], units: ["meter", "length"] },

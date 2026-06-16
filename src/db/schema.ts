@@ -146,3 +146,13 @@ export const documentItemsRelations = relations(documentItems, ({ one }) => ({
     references: [documents.id],
   }),
 }));
+
+// 7. Activity Logs Table
+export const activityLogs = pgTable("activity_logs", {
+  id: serial("id").primaryKey(),
+  userEmail: text("user_email").notNull(),
+  actionType: text("action_type").notNull(), // 'LOGIN', 'LOGOUT', 'CREATE_QUOTATION', 'CREATE_INVOICE', 'EDIT_PRODUCT', 'DELETE_PRODUCT', etc.
+  description: text("description").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+

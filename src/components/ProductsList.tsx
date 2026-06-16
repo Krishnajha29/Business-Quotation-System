@@ -8,9 +8,11 @@ import * as XLSX from 'xlsx';
 
 interface ProductsListProps {
   authToken: string;
+  userEmail?: string;
 }
 
-export default function ProductsList({ authToken }: ProductsListProps) {
+export default function ProductsList({ authToken, userEmail = '' }: ProductsListProps) {
+  const isOwner = userEmail.toLowerCase().trim() === 'krishnajoy628@gmail.com';
   const [productsList, setProductsList] = useState<ProductData[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [totalProducts, setTotalProducts] = useState(0);
@@ -244,22 +246,24 @@ export default function ProductsList({ authToken }: ProductsListProps) {
           <h1 className="text-xl font-bold text-slate-950">Product Catalogue</h1>
           <p className="text-xs text-slate-500">Manage 500+ sanitary fixtures, piping sections, and plumbing valves.</p>
         </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => { setImportOpen(!importOpen); setImportSuccessCount(null); }}
-            className="flex items-center gap-1.5 px-3 py-2 border border-slate-200 hover:bg-slate-50 rounded-lg text-sm text-slate-700 transition active:scale-95 cursor-pointer font-medium"
-          >
-            <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-            Import CSV / Excel
-          </button>
-          <button
-            onClick={openAddModal}
-            className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-sm transition active:scale-95 cursor-pointer shadow-sm shadow-blue-100"
-          >
-            <Plus className="h-4 w-4" />
-            Add Product Item
-          </button>
-        </div>
+        {isOwner && (
+          <div className="flex gap-2">
+            <button
+              onClick={() => { setImportOpen(!importOpen); setImportSuccessCount(null); }}
+              className="flex items-center gap-1.5 px-3 py-2 border border-slate-200 hover:bg-slate-50 rounded-lg text-sm text-slate-700 transition active:scale-95 cursor-pointer font-medium"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+              Import CSV / Excel
+            </button>
+            <button
+              onClick={openAddModal}
+              className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-sm transition active:scale-95 cursor-pointer shadow-sm shadow-blue-100"
+            >
+              <Plus className="h-4 w-4" />
+              Add Product Item
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Excel Drag & Drop Panel */}
@@ -372,7 +376,7 @@ export default function ProductsList({ authToken }: ProductsListProps) {
                   <th className="py-3.5 px-4">Category</th>
                   <th className="py-3.5 px-4 w-20">Unit</th>
                   <th className="py-3.5 px-4 text-right w-24">Base Rate</th>
-                  <th className="py-3.5 px-4 w-28"></th>
+                  {isOwner && <th className="py-3.5 px-4 w-28">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50 text-slate-700 text-sm">
@@ -398,22 +402,26 @@ export default function ProductsList({ authToken }: ProductsListProps) {
                     <td className="py-3 px-4 text-right font-mono font-bold text-slate-900">
                       ₹{parseFloat(p.rate).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="flex justify-end gap-1.5">
-                        <button
-                          onClick={() => openEditModal(p)}
-                          className="p-1 border border-slate-200 rounded text-slate-400 hover:text-blue-600 hover:border-blue-200 transition cursor-pointer"
-                        >
-                          <Edit2 className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(p.id!)}
-                          className="p-1 border border-slate-200 rounded text-slate-400 hover:text-red-600 hover:border-red-200 transition cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </td>
+                    {isOwner && (
+                      <td className="py-3 px-4 text-right">
+                        <div className="flex justify-end gap-1.5">
+                          <button
+                            onClick={() => openEditModal(p)}
+                            className="p-1 border border-slate-200 rounded text-slate-400 hover:text-blue-600 hover:border-blue-200 transition cursor-pointer"
+                            title="Edit product info"
+                          >
+                            <Edit2 className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(p.id!)}
+                            className="p-1 border border-slate-200 rounded text-slate-400 hover:text-red-600 hover:border-red-200 transition cursor-pointer"
+                            title="Delete product"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -520,9 +528,10 @@ export default function ProductsList({ authToken }: ProductsListProps) {
                     type="number"
                     step="0.01"
                     required
+                    disabled={!isOwner}
                     value={rate}
                     onChange={(e) => setRate(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500"
+                    className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-500"
                     placeholder="0.00"
                   />
                 </div>
