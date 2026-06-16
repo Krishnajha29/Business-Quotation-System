@@ -88,7 +88,7 @@ export default function ProductsList({ authToken, userEmail = '' }: ProductsList
     setName('');
     setSku('');
     setDescription('');
-    setCategory('General');
+    setCategory('upvc');
     setUnit('pcs');
     setRate('0');
     setErrorStr(null);
@@ -136,7 +136,7 @@ export default function ProductsList({ authToken, userEmail = '' }: ProductsList
         name,
         sku: sku || null,
         description: description || null,
-        category: category || 'General',
+        category: category || 'upvc',
         unit,
         rate: parseFloat(rate).toFixed(2)
       };
@@ -526,7 +526,7 @@ export default function ProductsList({ authToken, userEmail = '' }: ProductsList
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
                     className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500"
-                    placeholder="E.g., Valves & Controls"
+                    placeholder="E.g., upvc"
                   />
                 </div>
               </div>
