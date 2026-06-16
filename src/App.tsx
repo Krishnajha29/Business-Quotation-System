@@ -5,7 +5,8 @@ import {
 import { auth, googleAuthProvider } from './lib/firebase.ts';
 import { 
   Building2, Users, ShoppingBag, FileDiff, Settings, LogOut, 
-  HelpCircle, Menu, X, CheckSquare, HeartHandshake, Database, ChevronRight 
+  HelpCircle, Menu, X, CheckSquare, HeartHandshake, Database, ChevronRight,
+  AlertCircle, ExternalLink 
 } from 'lucide-react';
 
 import Dashboard from './components/Dashboard.tsx';
@@ -21,6 +22,7 @@ export default function App() {
   const [authToken, setAuthToken] = useState<string>('');
   const [authLoading, setAuthLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabType>('DASHBOARD');
+  const [authError, setAuthError] = useState<{ code?: string; message: string } | null>(null);
   
   // Custom document editor routing parameters
   const [editingDocId, setEditingDocId] = useState<number | null>(null);
@@ -36,6 +38,7 @@ export default function App() {
       setAuthLoading(true);
       if (user) {
         setCurrentUser(user);
+        setAuthError(null);
         try {
           // Retrieve standard bearer idToken
           const token = await user.getIdToken();
@@ -70,10 +73,18 @@ export default function App() {
   const handleGoogleLogin = async () => {
     try {
       setAuthLoading(true);
+      setAuthError(null);
       await signInWithPopup(auth, googleAuthProvider);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Google authentication process failed:", err);
-      alert("Sign-In rejected. Double-check browser popups are allowed.");
+      const code = err?.code || 'auth/unknown';
+      let message = err?.message || 'Verification rejected. Please re-try login.';
+      if (code === 'auth/unauthorized-domain') {
+        message = 'Google requires you to register this Vercel domain in your Firebase Console. By security default, Google Sign-In popups are locked down to secure origins.';
+      } else if (code === 'auth/popup-blocked') {
+        message = 'Browser popups were blocked. Please enable popups/redirects in your browser address bar next to the URL and click login again.';
+      }
+      setAuthError({ code, message });
     } finally {
       setAuthLoading(false);
     }
@@ -130,7 +141,7 @@ export default function App() {
         <div className="absolute top-[-20%] left-[-10%] h-[35rem] w-[35rem] bg-blue-600/10 rounded-full blur-3xl"></div>
         <div className="absolute bottom-[-20%] right-[-10%] h-[35rem] w-[35rem] bg-slate-900/40 rounded-full blur-3xl"></div>
 
-        <div className="relative max-w-sm w-full bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 text-center space-y-8">
+        <div className="relative max-w-sm w-full bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 text-center space-y-6">
           <div className="space-y-3">
             <div className="mx-auto h-12 w-12 bg-blue-600/10 border border-blue-500/20 rounded-xl flex items-center justify-center text-blue-400">
               <Building2 className="h-6 w-6" />
@@ -140,6 +151,51 @@ export default function App() {
               <p className="text-xs text-slate-400 mt-1">Hardware & Sanitary GST Quotation Console</p>
             </div>
           </div>
+
+          {authError && (
+            <div className="rounded-xl bg-rose-500/10 border border-rose-500/20 p-4 text-left space-y-3 transition-all duration-250 animate-fadeIn">
+              <div className="flex items-start gap-2 text-rose-400">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <p className="font-bold text-xs">Sign-In Failed</p>
+                  <p className="text-[10px] text-rose-300/80 font-mono">[{authError.code}]</p>
+                </div>
+              </div>
+
+              <p className="text-xs text-rose-200/90 leading-relaxed font-sans">
+                {authError.message}
+              </p>
+
+              {authError.code === 'auth/unauthorized-domain' && (
+                <div className="pt-2 border-t border-rose-500/10 space-y-2 font-sans text-slate-300">
+                  <p className="text-[11px] font-bold text-white flex items-center gap-1">
+                    <span>⚡ Quick 1-Minute Fix:</span>
+                  </p>
+                  <ol className="text-[11px] list-decimal list-inside space-y-1 text-slate-400">
+                    <li>Open parent project <a href="https://console.firebase.google.com" target="_blank" rel="noopener noreferrer" className="text-blue-400 underline inline-flex items-center gap-0.5 font-semibold hover:text-blue-300">Firebase Console <ExternalLink className="h-3 w-3" /></a></li>
+                    <li>Choose your current app's Firebase project.</li>
+                    <li>In LHS navigation menu, click <strong className="text-slate-300">Authentication</strong>.</li>
+                    <li>Click the <strong className="text-slate-300">Settings</strong> tab on the top-bar.</li>
+                    <li>Click <strong className="text-slate-300">Authorized domains</strong> in left sub-menu.</li>
+                    <li>Press <strong className="text-white bg-blue-600 px-1 py-0.5 rounded text-[9px]">Add domain</strong> and paste exactly:</li>
+                    <li className="mt-1 bg-slate-950 p-2 rounded text-blue-300 font-mono text-center text-xs select-all border border-slate-800 font-bold block">
+                      hirahardware.vercel.app
+                    </li>
+                  </ol>
+                  <p className="text-[10px] text-slate-400 italic">
+                    Once added, refresh your Vercel deployment and google sign-in will authenticate successfully!
+                  </p>
+                </div>
+              )}
+
+              <button 
+                onClick={() => setAuthError(null)}
+                className="w-full text-center text-[10px] text-slate-400 hover:text-white uppercase tracking-wider font-bold py-1 border border-slate-800 hover:bg-slate-850 rounded-lg cursor-pointer transition"
+              >
+                Dismiss Error & Try Again
+              </button>
+            </div>
+          )}
 
           <div className="rounded-xl bg-slate-950/60 p-4 border border-slate-850 text-left text-xs text-slate-300 space-y-2 font-mono">
             <div className="flex items-center gap-1.5 text-blue-400 font-bold">
