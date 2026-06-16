@@ -12,7 +12,8 @@ interface ProductsListProps {
 }
 
 export default function ProductsList({ authToken, userEmail = '' }: ProductsListProps) {
-  const isOwner = userEmail.toLowerCase().trim() === 'krishnajoy628@gmail.com';
+  // Temporary bypass: grant all authenticated users full operational/owner rights
+  const isOwner = true;
   const [productsList, setProductsList] = useState<ProductData[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [totalProducts, setTotalProducts] = useState(0);

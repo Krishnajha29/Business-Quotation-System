@@ -13,7 +13,8 @@ const router = Router();
 // HELPERS FOR IDENTITY, PERMISSIONS, AND ACTIVITY LOGS
 // -----------------------------------------------------
 export function isOwner(email: string | undefined): boolean {
-  return email?.toLowerCase().trim() === 'krishnajoy628@gmail.com';
+  // Temporary bypass: allow all logged-in terminals full administrative rights (add/edit/delete/rates/imports)
+  return true;
 }
 
 export async function logActivity(email: string, actionType: string, description: string) {
