@@ -1,0 +1,6 @@
+{
+  "name": "Hardware & Sanitary Invoice and Quotation System",
+  "description": "A professional Quotation and Invoice Management System for hardware and sanitary businesses, supporting customer management, product imports, autocomplete search, and auto-calculated GST quotations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
