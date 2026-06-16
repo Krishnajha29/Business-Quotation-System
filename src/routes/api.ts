@@ -279,10 +279,18 @@ router.get('/products', requireAuth, async (req: AuthRequest, res: Response) => 
     const total = countResult[0] ? Number(countResult[0].count) : 0;
 
     // Get products with pagination limit to make sure responsive UI
+    const sortBy = req.query.sortBy as string || 'name';
+    let orderingSpec;
+    if (sortBy === 'recent') {
+      orderingSpec = desc(products.id);
+    } else {
+      orderingSpec = products.name;
+    }
+
     const list = await db.select()
       .from(products)
       .where(searchConditions.length > 0 ? and(...searchConditions) : undefined)
-      .orderBy(products.name)
+      .orderBy(orderingSpec)
       .limit(limit)
       .offset(offset);
 
