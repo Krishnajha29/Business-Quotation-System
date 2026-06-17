@@ -1,0 +1,28 @@
+id,user_email,action_type,description,created_at
+1,krishnaajha18@gmail.com,LOGIN,Logged in to Hardwares terminal,2026-06-16T07:29:03.970Z
+2,krishnaajha18@gmail.com,LOGIN,Logged in to Hardwares terminal,2026-06-16T07:33:04.637Z
+3,krishnaajha18@gmail.com,LOGIN,Logged in to Hardwares terminal,2026-06-16T07:45:24.935Z
+4,krishnaajha18@gmail.com,LOGIN,Logged in to Hardwares terminal,2026-06-16T07:45:25.274Z
+5,krishnaajha18@gmail.com,LOGIN,Logged in to Hardwares terminal,2026-06-16T07:53:35.734Z
+6,krishnaajha18@gmail.com,LOGIN,Logged in to Hardwares terminal,2026-06-16T07:56:20.654Z
+7,krishnaajha18@gmail.com,LOGIN,Logged in to Hardwares terminal,2026-06-16T08:21:38.701Z
+8,krishnaajha18@gmail.com,LOGIN,Logged in to Hardwares terminal,2026-06-16T08:25:03.552Z
+9,krishnaajha18@gmail.com,LOGIN,Logged in to Hardwares terminal,2026-06-16T08:30:25.205Z
+10,krishnaajha18@gmail.com,LOGIN,Logged in to Hardwares terminal,2026-06-16T08:36:45.368Z
+11,krishnaajha18@gmail.com,CREATE_INVOICE,"Created Tax Invoice: INV-2026-3323 for customer ""jwajc ,m w,"" of amount ₹1689",2026-06-16T08:37:51.825Z
+12,krishnaajha18@gmail.com,DELETE_DOCUMENT,"Deleted invoice: INV-2026-3323 for customer ""jwajc ,m w,""",2026-06-16T08:38:03.351Z
+13,krishnaajha18@gmail.com,LOGIN,Logged in to Hardwares terminal,2026-06-16T08:41:24.558Z
+14,krishnaajha18@gmail.com,PRODUCT_CHANGE,Deleted catalog product: Anchor Teflon Thread Cutter (Standard) (SKU: HW-HAN-0480),2026-06-16T08:41:46.481Z
+15,krishnaajha18@gmail.com,PRODUCT_CHANGE,Deleted catalog product: Anchor Teflon Thread Cutter (Heavy) (SKU: HW-HAN-0479),2026-06-16T08:41:53.168Z
+16,krishnaajha18@gmail.com,PRODUCT_CHANGE,Deleted catalog product: Anchor Hammer Claw 500g (Standard) (SKU: HW-HAN-0478),2026-06-16T08:42:11.176Z
+17,krishnaajha18@gmail.com,PRODUCT_CHANGE,Updated catalog product:   40mm 45 °elbow (SKU: N/A) with Rate: ₹85.00,2026-06-16T08:47:28.032Z
+18,krishnaajha18@gmail.com,PRODUCT_CHANGE,Updated catalog product: 20mm  45 °elbow (SKU: N/A) with Rate: ₹29.00,2026-06-16T08:47:56.330Z
+19,krishnaajha18@gmail.com,PRODUCT_CHANGE,Updated catalog product:   15mm 45 °elbow  (SKU: N/A) with Rate: ₹19.00,2026-06-16T08:48:02.515Z
+20,krishnaajha18@gmail.com,PRODUCT_CHANGE,Updated catalog product: 40mm elbow (SKU: N/A) with Rate: ₹81.00,2026-06-16T08:48:08.067Z
+21,krishnaajha18@gmail.com,PRODUCT_CHANGE,Updated catalog product: elbow 20 x 15 mm elbow (SKU: N/A) with Rate: ₹33.00,2026-06-16T08:48:13.199Z
+22,krishnaajha18@gmail.com,PRODUCT_CHANGE,Updated catalog product: 20mm elbow  (SKU: N/A) with Rate: ₹21.00,2026-06-16T08:48:18.798Z
+23,krishnaajha18@gmail.com,PRODUCT_CHANGE,Updated catalog product: 15mm elbow upvc  (SKU: N/A) with Rate: ₹19.00,2026-06-16T08:48:24.425Z
+24,krishnaajha18@gmail.com,LOGIN,Logged in to Hardwares terminal,2026-06-16T08:52:02.623Z
+25,krishnaajha18@gmail.com,LOGIN,Logged in to Hardwares terminal,2026-06-16T09:05:58.277Z
+26,krishnaajha18@gmail.com,LOGIN,Logged in to Hardwares terminal,2026-06-16T09:38:17.327Z
+27,krishnaajha18@gmail.com,LOGIN,Logged in to Hardwares terminal,2026-06-16T09:40:49.299Z

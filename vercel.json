@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://ais-dev-s7y7qs5m7lw4ut7p4qdbbs-991443114915.asia-southeast1.run.app/api/:path*"
+    },
+    {
+      "source": "/exports/download",
+      "destination": "https://ais-dev-s7y7qs5m7lw4ut7p4qdbbs-991443114915.asia-southeast1.run.app/api/exports/download"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

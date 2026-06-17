@@ -1,4 +1,6 @@
 import { Router, Response } from 'express';
+import path from 'path';
+import fs from 'fs';
 import { requireAuth, AuthRequest } from '../middleware/auth.ts';
 import { db } from '../db/index.ts';
 import { users, companySettings, customers, products, documents, documentItems } from '../db/schema.ts';
@@ -898,6 +900,29 @@ router.get('/dashboard-metrics', requireAuth, async (req: AuthRequest, res: Resp
     console.error('Failed to get dashboard metrics:', error);
     res.status(500).json({ error: 'Failed to access dashboard metrics.', details: error.message });
   }
+});
+
+// -----------------------------------------------------
+// 12. DATA EXPORTS & BACKUPS ACCESS ROUTE
+// -----------------------------------------------------
+router.get('/exports/download', (req, res) => {
+  const filename = req.query.file as string;
+  if (!filename) {
+    return res.status(400).json({ error: 'Missing file parameter' });
+  }
+
+  // Prevent directory traversal
+  if (filename.includes('/') || filename.includes('..') || filename.includes('\\')) {
+    return res.status(403).json({ error: 'Access denied: Directory traversal detected' });
+  }
+
+  const filePath = path.join(process.cwd(), 'exports', filename);
+
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).json({ error: `File ${filename} not found inside exports` });
+  }
+
+  res.download(filePath, filename);
 });
 
 export default router;

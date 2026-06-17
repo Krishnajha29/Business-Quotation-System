@@ -1,0 +1,1 @@
+-- No data to INSERT into customers
