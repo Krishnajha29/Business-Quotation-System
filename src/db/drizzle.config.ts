@@ -1,9 +1,10 @@
 import { defineConfig } from "drizzle-kit";
 import * as dotenv from "dotenv";
+import { resolveSqlHost } from "./hostResolver.ts";
 
 dotenv.config();
 
-const sqlHost = process.env.SQL_HOST;
+const sqlHost = resolveSqlHost(process.env.SQL_HOST);
 const sqlDbName = process.env.SQL_DB_NAME;
 const user = process.env.SQL_ADMIN_USER;
 const password = process.env.SQL_ADMIN_PASSWORD;

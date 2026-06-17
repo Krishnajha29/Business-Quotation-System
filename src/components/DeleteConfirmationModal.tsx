@@ -21,6 +21,19 @@ export default function DeleteConfirmationModal({
   customerName,
   isDeleting
 }: DeleteConfirmationModalProps) {
+  const [typedConfirmation, setTypedConfirmation] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Reset verification state when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setTypedConfirmation('');
+      // Focus the text input for immediate typing
+      setTimeout(() => {
+        inputRef.current?.focus();
+      }, 100);
+    }
+  }, [isOpen]);
 
   // Handle ESC key press
   useEffect(() => {
@@ -36,11 +49,15 @@ export default function DeleteConfirmationModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
+  const normalizedTyped = typedConfirmation.trim().toLowerCase();
+  const normalizedTarget = documentNumber.trim().toLowerCase();
+  const isMatch = normalizedTyped === normalizedTarget || normalizedTyped === 'delete';
+
   const docTypeName = documentType === 'QUOTATION' ? 'Quotation' : 'Invoice';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isDeleting) {
+    if (isMatch && !isDeleting) {
       onConfirm();
     }
   };
@@ -118,6 +135,28 @@ export default function DeleteConfirmationModal({
                 </div>
               </div>
 
+              {/* Security confirmation text input */}
+              <div className="space-y-2">
+                <label 
+                  htmlFor="confirm-doc-input" 
+                  className="block text-xs font-semibold text-slate-600 leading-snug"
+                >
+                  Type the Document Number <span className="font-mono text-rose-600 bg-rose-50 px-1 border border-rose-100 rounded">{documentNumber}</span> or <span className="font-mono text-slate-600">"delete"</span> to confirm:
+                </label>
+                <input
+                  id="confirm-doc-input"
+                  ref={inputRef}
+                  type="text"
+                  required
+                  disabled={isDeleting}
+                  value={typedConfirmation}
+                  onChange={(e) => setTypedConfirmation(e.target.value)}
+                  placeholder="e.g. INV-2026-0001"
+                  className="w-full px-4 py-2.5 border border-slate-200 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 rounded-xl text-sm bg-white text-slate-800 font-medium tracking-wide transition shadow-sm placeholder:text-slate-300"
+                  autoComplete="off"
+                />
+              </div>
+
               {/* Action Buttons */}
               <div className="flex items-center gap-3 pt-2">
                 <button
@@ -130,11 +169,11 @@ export default function DeleteConfirmationModal({
                 </button>
                 <button
                   type="submit"
-                  disabled={isDeleting}
+                  disabled={!isMatch || isDeleting}
                   className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold shadow-lg shadow-rose-100 transition duration-200 cursor-pointer ${
-                    isDeleting
-                      ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed opacity-60 shadow-none'
-                      : 'bg-rose-600 text-white hover:bg-rose-700 active:scale-95'
+                    isMatch && !isDeleting
+                      ? 'bg-rose-600 text-white hover:bg-rose-700 active:scale-95'
+                      : 'bg-slate-100 text-slate-400 border border-slate-200 shadow-none cursor-not-allowed opacity-60'
                   }`}
                 >
                   <Trash2 className="h-4 w-4 shrink-0" />

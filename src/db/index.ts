@@ -1,10 +1,11 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import * as schema from './schema.ts';
+import { resolveSqlHost } from './hostResolver.ts';
 
 // Function to create a new connection pool based on the Object Method
 export const createPool = () => {
-  const host = process.env.SQL_HOST;
+  const host = resolveSqlHost(process.env.SQL_HOST);
   const user = process.env.SQL_USER;
   const password = process.env.SQL_PASSWORD;
   const database = process.env.SQL_DB_NAME;

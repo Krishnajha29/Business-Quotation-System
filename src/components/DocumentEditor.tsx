@@ -279,22 +279,7 @@ export default function DocumentEditor({ authToken, docId, initialDocType, onBac
   };
 
   const handleRemoveRow = (index: number) => {
-    if (items.length === 1) {
-      // If it is the last remaining item, reset it instead of deleting the array slot
-      setItems([
-        {
-          serialNumber: 1,
-          productName: '',
-          description: '',
-          quantity: '1',
-          rate: '0',
-          discountPercent: '0',
-          amount: '0',
-          isAmountOverridden: false
-        }
-      ]);
-      return;
-    }
+    if (items.length === 1) return; // keep at least one row
     setItems(prev => {
       const filtered = prev.filter((_, idx) => idx !== index);
       // Re-assign serial integers
@@ -541,18 +526,6 @@ export default function DocumentEditor({ authToken, docId, initialDocType, onBac
 
         {/* Floating actions */}
         <div className="flex flex-wrap gap-2">
-          {docId === null && (
-            <button
-              type="button"
-              onClick={onBack}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 text-rose-800 border border-rose-100 font-bold rounded text-xs hover:bg-rose-100 transition active:scale-95 cursor-pointer"
-              title="Discard unsaved draft"
-            >
-              <Trash2 className="h-3.5 w-3.5 text-rose-600" />
-              Discard
-            </button>
-          )}
-
           {docId !== null && (
             <>
               <button
@@ -1033,8 +1006,8 @@ export default function DocumentEditor({ authToken, docId, initialDocType, onBac
                     <button
                       type="button"
                       onClick={() => handleRemoveRow(idx)}
-                      title={items.length === 1 ? "Clear this line item's values" : "Delete this line item"}
-                      className="p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 rounded-xl transition cursor-pointer"
+                      disabled={items.length === 1}
+                      className="p-2 hover:bg-red-50 hover:text-red-600 disabled:opacity-20 rounded-xl transition"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>

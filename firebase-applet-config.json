@@ -1,10 +1,9 @@
 {
-  "projectId": "hira-hardware-production",
-  "appId": "1:961938276495:web:b9245b3c0cc6d7d65a70fa",
-  "apiKey": "AIzaSyARS6i8D1BbRv420WO6I7UJ-rgCpbAbWNI",
-  "authDomain": "hira-hardware-production.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-fda199cd-1b53-4d7b-b56c-ca8984b0e2a9",
-  "storageBucket": "hira-hardware-production.firebasestorage.app",
-  "messagingSenderId": "961938276495",
+  "projectId": "local-spot-g7k72",
+  "appId": "1:685470524306:web:c63160ad232bbd5371574b",
+  "apiKey": "AIzaSyC_xWY2SJRFRAFbrPDRo7v44neTbtPBLSM",
+  "authDomain": "local-spot-g7k72.firebaseapp.com",
+  "storageBucket": "local-spot-g7k72.firebasestorage.app",
+  "messagingSenderId": "685470524306",
   "measurementId": ""
 }

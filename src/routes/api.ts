@@ -1,33 +1,13 @@
 import { Router, Response } from 'express';
 import { requireAuth, AuthRequest } from '../middleware/auth.ts';
 import { db } from '../db/index.ts';
-import { users, companySettings, customers, products, documents, documentItems, activityLogs } from '../db/schema.ts';
+import { users, companySettings, customers, products, documents, documentItems } from '../db/schema.ts';
 import { getOrCreateUser } from '../db/users.ts';
 import { seedSampleProductsForUser } from '../db/seed.ts';
 import { eq, and, or, like, desc, sql } from 'drizzle-orm';
 import { CompanySettingsData, CustomerData, ProductData, DocumentData, DocumentItemData } from '../types.ts';
 
 const router = Router();
-
-// -----------------------------------------------------
-// HELPERS FOR IDENTITY, PERMISSIONS, AND ACTIVITY LOGS
-// -----------------------------------------------------
-export function isOwner(email: string | undefined): boolean {
-  // Temporary bypass: allow all logged-in terminals full administrative rights (add/edit/delete/rates/imports)
-  return true;
-}
-
-export async function logActivity(email: string, actionType: string, description: string) {
-  try {
-    await db.insert(activityLogs).values({
-      userEmail: email,
-      actionType,
-      description,
-    });
-  } catch (err) {
-    console.error('Failed to log activity:', err);
-  }
-}
 
 // -----------------------------------------------------
 // 1. AUTHENTICATED USER SYNC AND DUMMY DATA SEEDING
@@ -43,13 +23,10 @@ router.post('/auth/sync', requireAuth, async (req: AuthRequest, res: Response) =
     // 2. See if we need to seed the hardware catalogue
     await seedSampleProductsForUser(userUid);
 
-    // Record login email activity
-    await logActivity(email, 'LOGIN', `Logged in to Hardwares terminal`);
-
-    // 3. Make sure at least one global company settings entry exists
+    // 3. Make sure company settings entry exists for user
     const existingSettings = await db.select()
       .from(companySettings)
-      .limit(1);
+      .where(eq(companySettings.userId, userUid));
 
     if (existingSettings.length === 0) {
       await db.insert(companySettings).values({
@@ -63,7 +40,7 @@ router.post('/auth/sync', requireAuth, async (req: AuthRequest, res: Response) =
         bankDetails: 'Bank: State Bank of India\nA/C No: 123456789012\nIFSC: SBIN0001234',
         upiNumber: '',
         companyLogo: null,
-         signature: null
+        signature: null
       });
     }
 
@@ -74,27 +51,15 @@ router.post('/auth/sync', requireAuth, async (req: AuthRequest, res: Response) =
   }
 });
 
-// Logout endpoint to track active logout operations
-router.post('/auth/logout', requireAuth, async (req: AuthRequest, res: Response) => {
-  try {
-    const email = req.user!.email || `${req.user!.uid}@aistudio.com`;
-    await logActivity(email, 'LOGOUT', `Logged out from Hardwares terminal`);
-    res.json({ success: true });
-  } catch (error: any) {
-    console.error('Failed to record logout:', error);
-    res.status(500).json({ error: 'Failed to record session termination log' });
-  }
-});
-
 // -----------------------------------------------------
 // 2. COMPANY CONFIGURATION SETTINGS
 // -----------------------------------------------------
 router.get('/company-settings', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
-    // Get the first settings record globally to share across all users
+    const userId = req.user!.uid;
     const result = await db.select()
       .from(companySettings)
-      .limit(1);
+      .where(eq(companySettings.userId, userId));
     
     if (result.length === 0) {
       return res.status(404).json({ error: 'Company settings not found' });
@@ -111,12 +76,23 @@ router.put('/company-settings', requireAuth, async (req: AuthRequest, res: Respo
     const userId = req.user!.uid;
     const body: CompanySettingsData = req.body;
 
-    const existing = await db.select().from(companySettings).limit(1);
-
-    let result;
-    if (existing.length > 0) {
-      result = await db.update(companySettings)
-        .set({
+    const result = await db.insert(companySettings)
+      .values({
+        userId,
+        companyName: body.companyName || '',
+        gstNumber: body.gstNumber || '',
+        address: body.address || '',
+        mobileNumber: body.mobileNumber || '',
+        email: body.email || '',
+        website: body.website || '',
+        bankDetails: body.bankDetails || '',
+        upiNumber: body.upiNumber || '',
+        companyLogo: body.companyLogo,
+        signature: body.signature
+      })
+      .onConflictDoUpdate({
+        target: companySettings.userId,
+        set: {
           companyName: body.companyName || '',
           gstNumber: body.gstNumber || '',
           address: body.address || '',
@@ -127,26 +103,9 @@ router.put('/company-settings', requireAuth, async (req: AuthRequest, res: Respo
           upiNumber: body.upiNumber || '',
           companyLogo: body.companyLogo,
           signature: body.signature
-        })
-        .where(eq(companySettings.id, existing[0].id))
-        .returning();
-    } else {
-      result = await db.insert(companySettings)
-        .values({
-          userId,
-          companyName: body.companyName || '',
-          gstNumber: body.gstNumber || '',
-          address: body.address || '',
-          mobileNumber: body.mobileNumber || '',
-          email: body.email || '',
-          website: body.website || '',
-          bankDetails: body.bankDetails || '',
-          upiNumber: body.upiNumber || '',
-          companyLogo: body.companyLogo,
-          signature: body.signature
-        })
-        .returning();
-    }
+        }
+      })
+      .returning();
 
     res.json(result[0]);
   } catch (error: any) {
@@ -160,8 +119,10 @@ router.put('/company-settings', requireAuth, async (req: AuthRequest, res: Respo
 // -----------------------------------------------------
 router.get('/customers', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
+    const userId = req.user!.uid;
     const list = await db.select()
       .from(customers)
+      .where(eq(customers.userId, userId))
       .orderBy(desc(customers.createdAt));
     res.json(list);
   } catch (error: any) {
@@ -198,6 +159,7 @@ router.post('/customers', requireAuth, async (req: AuthRequest, res: Response) =
 
 router.put('/customers/:id', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
+    const userId = req.user!.uid;
     const id = parseInt(req.params.id);
     const body: CustomerData = req.body;
 
@@ -212,11 +174,11 @@ router.put('/customers/:id', requireAuth, async (req: AuthRequest, res: Response
         shippingAddress: body.shippingAddress || '',
         billingAddress: body.billingAddress || ''
       })
-      .where(eq(customers.id, id))
+      .where(and(eq(customers.id, id), eq(customers.userId, userId)))
       .returning();
 
     if (result.length === 0) {
-      return res.status(404).json({ error: 'Customer not found' });
+      return res.status(404).json({ error: 'Customer not found or access denied' });
     }
     res.json(result[0]);
   } catch (error: any) {
@@ -227,14 +189,15 @@ router.put('/customers/:id', requireAuth, async (req: AuthRequest, res: Response
 
 router.delete('/customers/:id', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
+    const userId = req.user!.uid;
     const id = parseInt(req.params.id);
 
     const result = await db.delete(customers)
-      .where(eq(customers.id, id))
+      .where(and(eq(customers.id, id), eq(customers.userId, userId)))
       .returning();
 
     if (result.length === 0) {
-      return res.status(404).json({ error: 'Customer not found' });
+      return res.status(404).json({ error: 'Customer not found or unauthorized' });
     }
     res.json({ success: true, message: 'Customer deleted successfully' });
   } catch (error: any) {
@@ -249,13 +212,14 @@ router.delete('/customers/:id', requireAuth, async (req: AuthRequest, res: Respo
 // Fetch with infinite scroll/pagination support
 router.get('/products', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
+    const userId = req.user!.uid;
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 50;
     const search = (req.query.search as string || '').toLowerCase().trim();
     const category = req.query.category as string || '';
     const offset = (page - 1) * limit;
 
-    let searchConditions = [];
+    let searchConditions = [eq(products.userId, userId)];
     
     if (search) {
       searchConditions.push(
@@ -274,29 +238,22 @@ router.get('/products', requireAuth, async (req: AuthRequest, res: Response) => 
     // Get total items for pagination
     const countResult = await db.select({ count: sql<number>`count(*)` })
       .from(products)
-      .where(searchConditions.length > 0 ? and(...searchConditions) : undefined);
+      .where(and(...searchConditions));
 
     const total = countResult[0] ? Number(countResult[0].count) : 0;
 
     // Get products with pagination limit to make sure responsive UI
-    const sortBy = req.query.sortBy as string || 'name';
-    let orderingSpec;
-    if (sortBy === 'recent') {
-      orderingSpec = desc(products.id);
-    } else {
-      orderingSpec = products.name;
-    }
-
     const list = await db.select()
       .from(products)
-      .where(searchConditions.length > 0 ? and(...searchConditions) : undefined)
-      .orderBy(orderingSpec)
+      .where(and(...searchConditions))
+      .orderBy(products.name)
       .limit(limit)
       .offset(offset);
 
     // Fetch categories for filter dropdown
     const distinctCategoriesResult = await db.select({ category: products.category })
       .from(products)
+      .where(eq(products.userId, userId))
       .groupBy(products.category);
 
     const categories = distinctCategoriesResult
@@ -319,12 +276,14 @@ router.get('/products', requireAuth, async (req: AuthRequest, res: Response) => 
 // Fast autocomplete endpoint specifically for item adding (returns max 20)
 router.get('/products/search', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
+    const userId = req.user!.uid;
     const q = (req.query.q as string || '').toLowerCase().trim();
 
     if (!q) {
       // return a default small set of popular / first items
       const list = await db.select()
         .from(products)
+        .where(eq(products.userId, userId))
         .limit(20);
       return res.json(list);
     }
@@ -334,6 +293,7 @@ router.get('/products/search', requireAuth, async (req: AuthRequest, res: Respon
     if (terms.length === 0) {
       const list = await db.select()
         .from(products)
+        .where(eq(products.userId, userId))
         .limit(20);
       return res.json(list);
     }
@@ -353,6 +313,7 @@ router.get('/products/search', requireAuth, async (req: AuthRequest, res: Respon
       .from(products)
       .where(
         and(
+          eq(products.userId, userId),
           ...termConditions
         )
       )
@@ -367,11 +328,6 @@ router.get('/products/search', requireAuth, async (req: AuthRequest, res: Respon
 
 router.post('/products', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
-    const userEmail = req.user!.email || 'unknown';
-    if (!isOwner(userEmail)) {
-      return res.status(403).json({ error: 'Unauthorized: Only the business owner can manage the product catalog.' });
-    }
-
     const userId = req.user!.uid;
     const body: ProductData = req.body;
 
@@ -387,9 +343,6 @@ router.post('/products', requireAuth, async (req: AuthRequest, res: Response) =>
       })
       .returning();
 
-    // Log product change action
-    await logActivity(userEmail, 'PRODUCT_CHANGE', `Created catalog product: ${result[0].name} (SKU: ${result[0].sku || 'N/A'}) with Rate: ₹${result[0].rate}`);
-
     res.json(result[0]);
   } catch (error: any) {
     console.error('Failed to create product:', error);
@@ -400,11 +353,6 @@ router.post('/products', requireAuth, async (req: AuthRequest, res: Response) =>
 // Import massive volume logic (xlsx/csv rows posted block)
 router.post('/products/import', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
-    const userEmail = req.user!.email || 'unknown';
-    if (!isOwner(userEmail)) {
-      return res.status(403).json({ error: 'Unauthorized: Only the business owner can manage the product catalog.' });
-    }
-
     const userId = req.user!.uid;
     const rows = req.body as Partial<ProductData>[];
 
@@ -424,7 +372,7 @@ router.post('/products/import', requireAuth, async (req: AuthRequest, res: Respo
       rate: r.rate || '0'
     }));
 
-    // Chunk size 150 to prevent parameterized limits
+    // Chunk size 200 to prevent parameterized limits
     const batchSize = 150;
     let inserted = 0;
     for (let i = 0; i < recordsToInsert.length; i += batchSize) {
@@ -432,9 +380,6 @@ router.post('/products/import', requireAuth, async (req: AuthRequest, res: Respo
       await db.insert(products).values(chunk);
       inserted += chunk.length;
     }
-
-    // Log product import change
-    await logActivity(userEmail, 'PRODUCT_CHANGE', `Imported ${inserted} products in bulk into the catalogue`);
 
     res.json({ success: true, count: inserted, message: 'Products imported successfully' });
   } catch (error: any) {
@@ -445,11 +390,7 @@ router.post('/products/import', requireAuth, async (req: AuthRequest, res: Respo
 
 router.put('/products/:id', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
-    const userEmail = req.user!.email || 'unknown';
-    if (!isOwner(userEmail)) {
-      return res.status(403).json({ error: 'Unauthorized: Only the business owner can manage the product catalog.' });
-    }
-
+    const userId = req.user!.uid;
     const id = parseInt(req.params.id);
     const body: ProductData = req.body;
 
@@ -462,16 +403,12 @@ router.put('/products/:id', requireAuth, async (req: AuthRequest, res: Response)
         unit: body.unit || 'pcs',
         rate: body.rate || '0'
       })
-      .where(eq(products.id, id))
+      .where(and(eq(products.id, id), eq(products.userId, userId)))
       .returning();
 
     if (result.length === 0) {
-      return res.status(404).json({ error: 'Product not found' });
+      return res.status(404).json({ error: 'Product not found or access denied' });
     }
-
-    // Log product update change
-    await logActivity(userEmail, 'PRODUCT_CHANGE', `Updated catalog product: ${result[0].name} (SKU: ${result[0].sku || 'N/A'}) with Rate: ₹${result[0].rate}`);
-
     res.json(result[0]);
   } catch (error: any) {
     console.error('Failed to update product:', error);
@@ -481,29 +418,16 @@ router.put('/products/:id', requireAuth, async (req: AuthRequest, res: Response)
 
 router.delete('/products/:id', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
-    const userEmail = req.user!.email || 'unknown';
-    if (!isOwner(userEmail)) {
-      return res.status(403).json({ error: 'Unauthorized: Only the business owner can manage the product catalog.' });
-    }
-
+    const userId = req.user!.uid;
     const id = parseInt(req.params.id);
 
-    // Fetch details before delete for the log
-    const item = await db.select().from(products).where(eq(products.id, id)).limit(1);
-
     const result = await db.delete(products)
-      .where(eq(products.id, id))
+      .where(and(eq(products.id, id), eq(products.userId, userId)))
       .returning();
 
     if (result.length === 0) {
-      return res.status(404).json({ error: 'Product not found' });
+      return res.status(404).json({ error: 'Product not found or unauthorized' });
     }
-
-    // Log product deletion
-    const itemName = item[0] ? item[0].name : `ID: ${id}`;
-    const itemSku = item[0] ? item[0].sku : 'N/A';
-    await logActivity(userEmail, 'PRODUCT_CHANGE', `Deleted catalog product: ${itemName} (SKU: ${itemSku || 'N/A'})`);
-
     res.json({ success: true, message: 'Product deleted' });
   } catch (error: any) {
     console.error('Failed to delete product:', error);
@@ -517,11 +441,12 @@ router.delete('/products/:id', requireAuth, async (req: AuthRequest, res: Respon
 // Fetch list of documents (Invoices/Quotations) with searchable summaries and metadata count
 router.get('/documents', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
+    const userId = req.user!.uid;
     const docType = req.query.docType as string; // 'QUOTATION' or 'INVOICE'
     const status = req.query.status as string;   // 'DRAFT', etc.
     const search = (req.query.search as string || '').toLowerCase().trim();
 
-    let searchConditions = [];
+    let searchConditions = [eq(documents.userId, userId)];
 
     if (docType) {
       searchConditions.push(eq(documents.docType, docType));
@@ -541,7 +466,7 @@ router.get('/documents', requireAuth, async (req: AuthRequest, res: Response) =>
 
     const list = await db.select()
       .from(documents)
-      .where(searchConditions.length > 0 ? and(...searchConditions) : undefined)
+      .where(and(...searchConditions))
       .orderBy(desc(documents.createdAt));
 
     res.json(list);
@@ -554,14 +479,15 @@ router.get('/documents', requireAuth, async (req: AuthRequest, res: Response) =>
 // Get detailed document along with its corresponding nested items
 router.get('/documents/:id', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
+    const userId = req.user!.uid;
     const id = parseInt(req.params.id);
 
     const documentResult = await db.select()
       .from(documents)
-      .where(eq(documents.id, id));
+      .where(and(eq(documents.id, id), eq(documents.userId, userId)));
 
     if (documentResult.length === 0) {
-      return res.status(404).json({ error: 'Document not found' });
+      return res.status(404).json({ error: 'Document not found or access denied' });
     }
 
     const itemsResult = await db.select()
@@ -592,10 +518,10 @@ router.post('/documents', requireAuth, async (req: AuthRequest, res: Response) =
       const docTypeInitial = body.docType === 'QUOTATION' ? 'QT' : 'INV';
       const year = new Date().getFullYear();
       
-      // Auto-increment estimate by counting globally
+      // Auto-increment estimate by counting
       const docCountResult = await db.select({ count: sql<number>`count(*)` })
         .from(documents)
-        .where(eq(documents.docType, body.docType));
+        .where(and(eq(documents.userId, userId), eq(documents.docType, body.docType)));
       const countNum = docCountResult[0] ? Number(docCountResult[0].count) : 0;
       docNumber = `${docTypeInitial}-${year}-${1000 + countNum + 1}`;
     }
@@ -647,14 +573,6 @@ router.post('/documents', requireAuth, async (req: AuthRequest, res: Response) =
       await db.insert(documentItems).values(recordsToInsert);
     }
 
-    // Record quotation/invoice creation activity
-    const userEmail = req.user!.email || `${userId}@aistudio.com`;
-    if (body.docType === 'QUOTATION') {
-      await logActivity(userEmail, 'CREATE_QUOTATION', `Recorded quotation creation: ${docNumber} for customer "${body.customerName}" of amount ₹${body.grandTotal}`);
-    } else {
-      await logActivity(userEmail, 'CREATE_INVOICE', `Created Tax Invoice: ${docNumber} for customer "${body.customerName}" of amount ₹${body.grandTotal}`);
-    }
-
     res.json({
       ...insertedDoc[0],
       items
@@ -665,20 +583,21 @@ router.post('/documents', requireAuth, async (req: AuthRequest, res: Response) =
   }
 });
 
-// Update Document (Updates header and drops & re-inserts items recursively)
+// Update Document (Updates header and drops & re-inserts items recursively inside a mock-transaction wrapper)
 router.put('/documents/:id', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
+    const userId = req.user!.uid;
     const documentId = parseInt(req.params.id);
     const body: DocumentData = req.body;
     const items: DocumentItemData[] = body.items || [];
 
-    // 1. Verify existence globally
+    // 1. Verify existence and ownership
     const originalDoc = await db.select()
       .from(documents)
-      .where(eq(documents.id, documentId));
+      .where(and(eq(documents.id, documentId), eq(documents.userId, userId)));
 
     if (originalDoc.length === 0) {
-      return res.status(404).json({ error: 'Document not found.' });
+      return res.status(404).json({ error: 'Document not found or access denied.' });
     }
 
     // 2. Update Header
@@ -740,29 +659,20 @@ router.put('/documents/:id', requireAuth, async (req: AuthRequest, res: Response
 // Delete Document
 router.delete('/documents/:id', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
+    const userId = req.user!.uid;
     const id = parseInt(req.params.id);
 
-    // Fetch details before delete for the log
-    const docItem = await db.select().from(documents).where(eq(documents.id, id)).limit(1);
-
-    // Explicitly delete key constraints first to avoid foreign key violations
+    // Explicitly delete key constraints first to avoid foreign key violations in some DB migrations
     await db.delete(documentItems)
       .where(eq(documentItems.documentId, id));
 
     const result = await db.delete(documents)
-      .where(eq(documents.id, id))
+      .where(and(eq(documents.id, id), eq(documents.userId, userId)))
       .returning();
 
     if (result.length === 0) {
-      return res.status(404).json({ error: 'Document not found' });
+      return res.status(404).json({ error: 'Document not found or unauthorized' });
     }
-
-    // Log deletion
-    if (docItem[0]) {
-      const userEmail = req.user!.email || 'unknown';
-      await logActivity(userEmail, 'DELETE_DOCUMENT', `Deleted ${docItem[0].docType.toLowerCase()}: ${docItem[0].number} for customer "${docItem[0].customerName}"`);
-    }
-
     res.json({ success: true, message: 'Document deleted successfully.' });
   } catch (error: any) {
     console.error('Failed to delete document:', error);
@@ -776,10 +686,10 @@ router.post('/documents/:id/duplicate', requireAuth, async (req: AuthRequest, re
     const userId = req.user!.uid;
     const documentId = parseInt(req.params.id);
 
-    // Fetch the original document first globally
+    // Fetch the original document first
     const docResult = await db.select()
       .from(documents)
-      .where(eq(documents.id, documentId));
+      .where(and(eq(documents.id, documentId), eq(documents.userId, userId)));
 
     if (docResult.length === 0) {
       return res.status(404).json({ error: 'Original document to duplicate not found' });
@@ -793,12 +703,12 @@ router.post('/documents/:id/duplicate', requireAuth, async (req: AuthRequest, re
       .where(eq(documentItems.documentId, documentId))
       .orderBy(documentItems.serialNumber);
 
-    // Generate duplicate document number from global catalog count
+    // Generate duplicate document number
     const prefix = doc.docType === 'QUOTATION' ? 'QT' : 'INV';
     const year = new Date().getFullYear();
     const docCountResult = await db.select({ count: sql<number>`count(*)` })
       .from(documents)
-      .where(eq(documents.docType, doc.docType));
+      .where(and(eq(documents.userId, userId), eq(documents.docType, doc.docType)));
     const countNum = docCountResult[0] ? Number(docCountResult[0].count) : 0;
     const subNumber = `${prefix}-${year}-${1000 + countNum + 1}`;
 
@@ -849,12 +759,6 @@ router.post('/documents/:id/duplicate', requireAuth, async (req: AuthRequest, re
       await db.insert(documentItems).values(recordsToInsert);
     }
 
-    // Log quotation creation activity if cloned document is a quotation
-    const userEmail = req.user!.email || `${userId}@aistudio.com`;
-    if (doc.docType === 'QUOTATION') {
-      await logActivity(userEmail, 'CREATE_QUOTATION', `Recorded quotation creation (duplicate): ${subNumber}-DUP for customer "${doc.customerName}" of amount ₹${doc.grandTotal}`);
-    }
-
     res.json({
       ...duplicatedDoc[0],
       items: docLineItems
@@ -871,10 +775,10 @@ router.post('/documents/:id/convert', requireAuth, async (req: AuthRequest, res:
     const userId = req.user!.uid;
     const documentId = parseInt(req.params.id);
 
-    // 1. Fetch original quote globally
+    // 1. Fetch original quote
     const docResult = await db.select()
       .from(documents)
-      .where(and(eq(documents.id, documentId), eq(documents.docType, 'QUOTATION')));
+      .where(and(eq(documents.id, documentId), eq(documents.userId, userId), eq(documents.docType, 'QUOTATION')));
 
     if (docResult.length === 0) {
       return res.status(404).json({ error: 'Quotation not found' });
@@ -888,11 +792,11 @@ router.post('/documents/:id/convert', requireAuth, async (req: AuthRequest, res:
       .where(eq(documentItems.documentId, documentId))
       .orderBy(documentItems.serialNumber);
 
-    // 2. Generate new Invoice serial number from global search
+    // 2. Generate new Invoice serial number
     const year = new Date().getFullYear();
     const invoiceCountResult = await db.select({ count: sql<number>`count(*)` })
       .from(documents)
-      .where(eq(documents.docType, 'INVOICE'));
+      .where(and(eq(documents.userId, userId), eq(documents.docType, 'INVOICE')));
     const countNum = invoiceCountResult[0] ? Number(invoiceCountResult[0].count) : 0;
     const invoiceNo = `INV-${year}-${1000 + countNum + 1}`;
 
@@ -948,10 +852,6 @@ router.post('/documents/:id/convert', requireAuth, async (req: AuthRequest, res:
       .set({ status: 'CONVERTED' })
       .where(eq(documents.id, documentId));
 
-    // Log transaction conversion
-    const userEmail = req.user!.email || `${userId}@aistudio.com`;
-    await logActivity(userEmail, 'CONVERT_QUOTATION', `Converted quotation ${quote.number} to Tax Invoice ${invoiceNo} for customer "${quote.customerName}"`);
-
     res.json({
       success: true,
       invoice: {
@@ -970,19 +870,22 @@ router.post('/documents/:id/convert', requireAuth, async (req: AuthRequest, res:
 // -----------------------------------------------------
 router.get('/dashboard-metrics', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
-    // Total quotations calculated globally
+    const userId = req.user!.uid;
+
+    // Total quotations
     const quotesCount = await db.select({ count: sql<number>`count(*)` })
       .from(documents)
-      .where(eq(documents.docType, 'QUOTATION'));
+      .where(and(eq(documents.userId, userId), eq(documents.docType, 'QUOTATION')));
 
-    // Total invoices calculated globally
+    // Total invoices
     const invoicesCount = await db.select({ count: sql<number>`count(*)` })
       .from(documents)
-      .where(eq(documents.docType, 'INVOICE'));
+      .where(and(eq(documents.userId, userId), eq(documents.docType, 'INVOICE')));
 
-    // Combined recent transactions globally (limit 6)
+    // Combined recent transactions (limit 10)
     const recentDocs = await db.select()
       .from(documents)
+      .where(eq(documents.userId, userId))
       .orderBy(desc(documents.createdAt))
       .limit(6);
 
@@ -994,22 +897,6 @@ router.get('/dashboard-metrics', requireAuth, async (req: AuthRequest, res: Resp
   } catch (error: any) {
     console.error('Failed to get dashboard metrics:', error);
     res.status(500).json({ error: 'Failed to access dashboard metrics.', details: error.message });
-  }
-});
-
-// -----------------------------------------------------
-// 9. ACTIVITY LOGS DISCOVERY
-// -----------------------------------------------------
-router.get('/activity-logs', requireAuth, async (req: AuthRequest, res: Response) => {
-  try {
-    const logs = await db.select()
-      .from(activityLogs)
-      .orderBy(desc(activityLogs.createdAt))
-      .limit(40);
-    res.json(logs);
-  } catch (error: any) {
-    console.error('Failed to fetch activity logs:', error);
-    res.status(500).json({ error: 'Failed to retrieve active business logs.' });
   }
 });
 
